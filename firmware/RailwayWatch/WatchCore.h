@@ -1,0 +1,128 @@
+#pragma once
+#include <stdint.h>
+#include <stddef.h>
+#include <string.h>
+#include <math.h>
+#include <stdio.h>
+#include "fonts.h"
+
+namespace railway {
+constexpr int Width=400, Height=400, FrameBytes=80000;
+// SPI storage is square; visible glass is circular. Keep a two-pixel inset.
+constexpr int DialCenter=200, DialRadius=198;
+inline bool insideDial(int x,int y) {
+    const int dx=x-DialCenter,dy=y-DialCenter;
+    return dx*dx+dy*dy<=DialRadius*DialRadius;
+}
+constexpr uint8_t Black=0, White=1, Red=3;
+constexpr uint32_t MinEpoch=946684800U, MaxEpoch=4102444799U;
+struct Face {
+    uint8_t hour=10, minute=10, second=30;
+    bool valid=false, showSeconds=true;
+    uint32_t notificationId=0;
+    char message[121]={};
+};
+class Canvas {
+    uint8_t* data;
+public:
+    explicit Canvas(uint8_t* p):data(p){}
+    void clear(){ memset(data,0x11,FrameBytes); }
+    void pixel(int x,int y,uint8_t c) {
+        if(x<0||y<0||x>=Width||y>=Height||!insideDial(x,y))return;
+        auto &b=data[y*200+x/2];
+        b=(x&1)? uint8_t((b&0xf0)|c):uint8_t((b&0x0f)|(c<<4));
+    }
+    void circle(float cx,float cy,float radius,uint8_t c) {
+        for(int y=int(cy-radius);y<=int(cy+radius+1);++y)
+            for(int x=int(cx-radius);x<=int(cx+radius+1);++x)
+                if((x-cx)*(x-cx)+(y-cy)*(y-cy)<=radius*radius)pixel(x,y,c);
+    }
+    // Flat-ended rectangular batons, clockwise from twelve.
+    void baton(float angle,float inner,float outer,float width,uint8_t c) {
+        float s=sinf(angle), co=cosf(angle);
+        float reach=fmaxf(fabsf(inner),fabsf(outer))+width;
+        for(int y=int(200-reach);y<=int(200+reach);++y)
+            for(int x=int(200-reach);x<=int(200+reach);++x) {
+                float dx=x-200,dy=y-200;
+                float along=dx*s-dy*co, across=dx*co+dy*s;
+                if(along>=inner&&along<=outer&&fabsf(across)<=width/2)pixel(x,y,c);
+            }
+    }
+    void text(int x,int y,const char* value) {
+        const int stride=(Font12.Width+7)/8;
+        for(;*value;++value,x+=Font12.Width) {
+            unsigned char ch=*value;
+            if(ch<32||ch>126)ch='?';
+            const auto* glyph=Font12.table+(ch-32)*stride*Font12.Height;
+            for(int row=0;row<Font12.Height;++row)
+                for(int col=0;col<Font12.Width;++col)
+                    if(glyph[row*stride+col/8]&(0x80>>(col%8)))pixel(x+col,y+row,Black);
+        }
+    }
+    void centered(int y,const char* s){text((Width-int(strlen(s))*Font12.Width)/2,y,s);}
+    void pairing(uint32_t code) {
+        for(int y=250;y<315;++y)for(int x=75;x<325;++x)pixel(x,y,White);
+        char label[20];snprintf(label,sizeof(label),"PAIR: %06lu",(unsigned long)code);
+        centered(270,label);centered(290,"ENTER ON PHONE");
+    }
+    void draw(const Face& f) {
+        clear();
+        constexpr float tau=6.28318530718f;
+        for(int i=0;i<60;++i)baton(i*tau/60,i%5?173:151,186,i%5?3:11,Black);
+        centered(107,"RAILWAY");
+        if(f.valid) {
+            baton(((f.hour%12)+f.minute/60.f)*tau/12,-22,107,14,Black);
+            baton((f.minute+f.second/60.f)*tau/60,-26,151,9,Black);
+            circle(200,200,10,Black);
+            if(f.showSeconds) {
+                float a=f.second*tau/60;
+                baton(a,-35,143,3,Red);
+                circle(200+143*sinf(a),200-143*cosf(a),11,Red);
+                circle(200,200,5,Red);
+            }
+        } else centered(251,"SET TIME VIA BLE");
+        if(f.notificationId) {
+            // Compact notification card inside the lower dial; hands remain central.
+            for(int y=260;y<335;++y)for(int x=76;x<324;++x)pixel(x,y,White);
+            circle(91,277,4,Red);
+            text(105,272,"NOTIFICATION");
+            const size_t length=strlen(f.message);
+            for(size_t row=0;row<4 && row*30<length;++row) {
+                char line[31]={};
+                size_t count=length-row*30;if(count>30)count=30;
+                memcpy(line,f.message+row*30,count);centered(288+row*12,line);
+            }
+        }
+    }
+};
+inline uint32_t le32(const uint8_t* p){return uint32_t(p[0])|(uint32_t(p[1])<<8)|(uint32_t(p[2])<<16)|(uint32_t(p[3])<<24);}
+inline int16_t le16(const uint8_t* p){return int16_t(uint16_t(p[0])|(uint16_t(p[1])<<8));}
+inline void put32(uint8_t* p,uint32_t v){for(int i=0;i<4;++i)p[i]=v>>(8*i);}
+inline bool validOffset(int16_t v){return v>=-720&&v<=840;}
+// MTU-23-safe protocol. Every command fits a 20-byte ATT value.
+inline bool validPacket(const uint8_t* p,size_t n) {
+    if(!n||n>20)return false;
+    switch(p[0]) {
+    case 1:return n==7&&le32(p+1)>=MinEpoch&&le32(p+1)<=MaxEpoch&&validOffset(le16(p+5));
+    case 2:return n==3&&validOffset(le16(p+1));
+    case 3:return n==2&&p[1]<=1;
+    case 0x10:case 0x11:
+        if(n<6||le32(p+1)==0)return false;
+        for(size_t i=5;i<n;++i)if(p[i]<32||p[i]>126)return false;
+        return true;
+    case 0x12:case 0x13:return n==5&&le32(p+1)!=0;
+    default:return false;
+    }
+}
+struct Notification {
+    uint32_t id=0;
+    size_t length=0;
+    char text[121]={};
+    bool append(const uint8_t* p,size_t n) {
+        if(!validPacket(p,n)||(p[0]!=0x10&&p[0]!=0x11))return false;
+        if(p[0]==0x10){id=le32(p+1);length=0;text[0]=0;}
+        if(id!=le32(p+1)||length+n-5>120)return false;
+        memcpy(text+length,p+5,n-5);length+=n-5;text[length]=0;return true;
+    }
+};
+}
