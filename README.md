@@ -1,6 +1,6 @@
 # WS_RailwayWatch
 
-Firmware for the **Waveshare ESP32-S3-ePaper-1.69-ER2**: a round white dial in the 400 × 400 framebuffer, sixty black minute marks, twelve heavy hour batons, black hands and a red lollipop seconds hand inspired by Swiss railway clocks. The dial is drawn directly into the panel's six-colour framebuffer. The visible screen is circular: all drawing is clipped to a radius of 198 pixels around its centre, leaving a two-pixel inset. Hour markers, hands, notifications and pairing text stay within that circle. No image files or SD card are needed. The face uses a neutral RAILWAY wordmark. Two separate outlined windows beside the 3 o’clock marker show the local weekday (MON–SUN) and two-digit day of month. Hands pass over the windows as on an analogue watch; unset time shows dashes.
+Firmware for the **Waveshare ESP32-S3-ePaper-1.69-ER2**: a round white dial in the 400 × 400 framebuffer, sixty black minute marks, twelve heavy hour batons, black hands and a red lollipop seconds hand inspired by Swiss railway clocks. The dial is drawn directly into the panel's six-colour framebuffer. The visible screen is circular: all drawing is clipped to a radius of 198 pixels around its centre, leaving a two-pixel inset. Hour markers, hands, notifications and pairing text stay within that circle. No image files or SD card are needed. The reference-guided face uses broad black hands, long hour batons, short minute ticks, a larger red seconds disc, and separated MONDAINE / railway lettering in an original embedded sans-serif bitmap alphabet. Two separate outlined windows beside the 3 o’clock marker show the local weekday (MON–SUN) and two-digit day of month. Hands pass over the windows as on an analogue watch; unset time shows dashes.
 
 ![Firmware-rendered dial](docs/watch-face.png)
 
@@ -69,4 +69,4 @@ This project has been cross-compiled for ESP32-S3 with Arduino-ESP32 3.2.0. It h
 - [Official Arduino setup](https://docs.waveshare.com/ESP32-S3-ePaper-1.69-ER2/Arduino)
 - [Official examples](https://github.com/waveshareteam/ESP32-S3-ePaper-1.69-ER2), pinned reference commit `d4b22e44d9eabe4c4291299a399ba8fdb9410d6b`
 
-See [THIRD_PARTY.md](THIRD_PARTY.md) for the copied driver/font files and modifications. The design is an independent railway-style face, without Mondaine branding or an affiliation claim.
+See [THIRD_PARTY.md](THIRD_PARTY.md) for the copied driver/font files and modifications. The reference-guided dial includes MONDAINE and SBB CFF FFS lettering for this watch-face recreation. This is an independent firmware project, unaffiliated with Mondaine or SBB. The supplied product photograph is used only as a local visual reference and is not distributed in this repository.

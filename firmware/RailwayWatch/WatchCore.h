@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <time.h>
 #include "fonts.h"
+#include "DialFont.h"
 
 namespace railway {
 constexpr int Width=400, Height=400, FrameBytes=80000;
@@ -69,6 +70,32 @@ public:
                             pixel(x+col*scale+dx,y+row*scale+dy,Black);
         }
     }
+    static int sansWidth(const char* value,int scale,int spacing) {
+        const int count=int(strlen(value));return count?count*5*scale+(count-1)*spacing:0;
+    }
+    void sansText(int x,int y,const char* value,int scale,int spacing) {
+        for(;*value;++value,x+=5*scale+spacing) {
+            const uint8_t* glyph=dialGlyph(*value);if(!glyph)continue;
+            for(int row=0;row<7;++row)for(int col=0;col<5;++col)
+                if(glyph[row]&(1<<(4-col)))
+                    for(int dy=0;dy<scale;++dy)for(int dx=0;dx<scale;++dx)
+                        pixel(x+col*scale+dx,y+row*scale+dy,Black);
+        }
+    }
+    void dialHeading() {
+        // Reference proportions: wide-tracked heading, then a separate small rail line.
+        sansText((Width-sansWidth("MONDAINE",2,3))/2,92,"MONDAINE",2,3);
+        constexpr int badgeX=156,badgeY=115;
+        for(int y=0;y<9;++y)for(int x=0;x<22;++x)pixel(badgeX+x,badgeY+y,Red);
+        // Small railway emblem drawn in the same native panel palette.
+        for(int x=4;x<18;++x)pixel(badgeX+x,badgeY+4,White);
+        for(int y=1;y<8;++y)pixel(badgeX+11,badgeY+y,White);
+        for(int i=0;i<3;++i) {
+            pixel(badgeX+3+i,badgeY+4-i,White);pixel(badgeX+3+i,badgeY+4+i,White);
+            pixel(badgeX+18-i,badgeY+4-i,White);pixel(badgeX+18-i,badgeY+4+i,White);
+        }
+        sansText(184,116,"SBB CFF FFS",1,1);
+    }
     void centered(int y,const char* s){text((Width-int(strlen(s))*Font12.Width)/2,y,s);}
     void pairing(uint32_t code) {
         for(int y=250;y<315;++y)for(int x=75;x<325;++x)pixel(x,y,White);
@@ -83,29 +110,32 @@ public:
             snprintf(date,sizeof(date),"%02u",unsigned(f.dayOfMonth));
         // Two independent apertures just inside the three o'clock baton.
         auto box=[&](int left,int right,const char* label) {
-            constexpr int top=185,bottom=214,scale=2;
+            constexpr int top=181,bottom=218,scale=3;
             for(int y=top;y<=bottom;++y)for(int x=left;x<=right;++x)
                 pixel(x,y,(x==left||x==right||y==top||y==bottom)?Black:White);
-            text((left+right+1-int(strlen(label))*Font12.Width*scale)/2,
-                 (top+bottom+1-Font12.Height*scale)/2,label,scale);
+            sansText((left+right+1-sansWidth(label,scale,3))/2,
+                     (top+bottom+1-7*scale)/2,label,scale,3);
         };
-        box(255,309,day);box(315,348,date);
+        box(245,309,day);box(315,357,date);
     }
     void draw(const Face& f) {
         clear();
         constexpr float tau=6.28318530718f;
-        for(int i=0;i<60;++i)baton(i*tau/60,i%5?173:151,186,i%5?3:11,Black);
-        centered(107,"RAILWAY");
+        for(int i=0;i<60;++i)
+            baton(i*tau/60,i%5?178:(i==15?166:140),189,i%5?4:16,Black);
+        dialHeading();
         calendar(f); // Physical-style windows sit beneath the moving hands.
         if(f.valid) {
-            baton(((f.hour%12)+f.minute/60.f)*tau/12,-22,107,14,Black);
-            baton((f.minute+f.second/60.f)*tau/60,-26,151,9,Black);
+            baton(((f.hour%12)+f.minute/60.f)*tau/12,-43,124,21,Black);
+            baton((f.minute+f.second/60.f)*tau/60,-29,176,14,Black);
             circle(200,200,10,Black);
             if(f.showSeconds) {
                 float a=f.second*tau/60;
-                baton(a,-35,143,3,Red);
-                circle(200+143*sinf(a),200-143*cosf(a),11,Red);
-                circle(200,200,5,Red);
+                baton(a,-60,130,4,Red);
+                circle(200+130*sinf(a),200-130*cosf(a),15,Red);
+                circle(200,200,7,Red);
+                circle(200,200,2,White);
+                circle(200,200,1,Black);
             }
         } else centered(251,"SET TIME VIA BLE");
         if(f.notificationId) {

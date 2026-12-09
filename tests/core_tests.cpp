@@ -60,12 +60,13 @@ int main(int argc,char** argv) {
  for(int i=0;i<16;++i){assert(guarded[i]==0xa5);assert(guarded[FrameBytes+16+i]==0xa5);}
  std::vector<uint8_t> frame(guarded.begin()+16,guarded.end()-16);
  assert(at(frame,200,20)==Black);assert(at(frame,200,45)==Black);
- assert(at(frame,20,200)==Black);assert(at(frame,200,343)==Red);
+ assert(at(frame,20,200)==Black);
+ assert(at(frame,362,200)==White&&at(frame,370,200)==Black); // calendar / short 3 markerassert(at(frame,200,343)==Red);
  assert(at(frame,0,0)==White);
- assert(at(frame,255,185)==Black&&at(frame,309,214)==Black);
- assert(at(frame,315,185)==Black&&at(frame,348,214)==Black);
+ assert(at(frame,245,181)==Black&&at(frame,309,218)==Black);
+ assert(at(frame,315,181)==Black&&at(frame,357,218)==Black);
  assert(at(frame,312,200)==White); // gap between the two boxes
- assert(at(frame,256,186)==White); // white aperture interior
+ assert(at(frame,246,217)==White); // white aperture interior
  size_t red=0,black=0;
  for(int y=0;y<400;++y)for(int x=0;x<400;++x){auto v=at(frame,x,y);assert(v==Black||v==White||v==Red);red+=v==Red;black+=v==Black;}
  assert(red>700&&black>8000);
@@ -83,6 +84,9 @@ int main(int argc,char** argv) {
   dateFace.hour=3;dateFace.minute=15;dateFace.second=15;c.draw(dateFace);roundLayout();}
  Face unset;c.draw(unset);roundLayout();
  c.draw(face);
+ // Preview matches the reference's hand separation, while calendar remains current-style.
+ Face preview=face;preview.minute=8;preview.second=37;c.draw(preview);
+ frame.assign(guarded.begin()+16,guarded.end()-16);
  if(argc>1){FILE* f=fopen(argv[1],"wb");assert(f);fprintf(f,"P6\n400 400\n255\n");
   for(int y=0;y<400;++y)for(int x=0;x<400;++x){uint8_t v=at(frame,x,y);uint8_t rgb[3]={uint8_t(v==Black?0:v==Red?218:255),uint8_t(v==White?255:0),uint8_t(v==White?255:0)};if(!insideDial(x,y))rgb[0]=rgb[1]=rgb[2]=232;fwrite(rgb,1,3,f);}fclose(f);}
  puts("Passed: refresh scheduling, BLE validation, notification assembly, bounds, local calendar rollover, day/date windows, round-screen overlays, dial geometry and palette.");
