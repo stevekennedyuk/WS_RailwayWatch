@@ -44,12 +44,28 @@ int main(int argc,char** argv) {
  Canvas c(guarded.data()+16);c.clear();c.pixel(-1,0,Red);c.pixel(400,0,Red);c.pixel(0,400,Red);
  c.pixel(0,0,Red);assert(guarded[16]==0x11);
  c.pixel(200,200,Red);c.pixel(201,200,Black);assert(guarded[16+200*200+100]==0x30);
- Face face;face.valid=true;face.hour=10;face.minute=10;face.second=30;c.draw(face);
+ // Calendar follows local midnight, including leap day and year rollover.
+ Face calendar;captureLocalTime(calendar,1709164800,0); // 2024-02-29 00:00 UTC
+ assert(calendar.weekday==4&&calendar.dayOfMonth==29&&calendar.hour==0);
+ captureLocalTime(calendar,1709164800,-60);
+ assert(calendar.weekday==3&&calendar.dayOfMonth==28&&calendar.hour==23);
+ captureLocalTime(calendar,1709251200,0); // 2024-03-01
+ assert(calendar.weekday==5&&calendar.dayOfMonth==1);
+ captureLocalTime(calendar,1735689600,-60); // 2025-01-01 UTC, still Dec 31 locally
+ assert(calendar.weekday==2&&calendar.dayOfMonth==31&&calendar.hour==23);
+ captureLocalTime(calendar,1735686000,60); // local Jan 1, 2025
+ assert(calendar.weekday==3&&calendar.dayOfMonth==1&&calendar.hour==0);
+ Face face;face.valid=true;face.hour=10;face.minute=10;face.second=30;
+ face.weekday=3;face.dayOfMonth=9;c.draw(face);
  for(int i=0;i<16;++i){assert(guarded[i]==0xa5);assert(guarded[FrameBytes+16+i]==0xa5);}
  std::vector<uint8_t> frame(guarded.begin()+16,guarded.end()-16);
  assert(at(frame,200,20)==Black);assert(at(frame,200,45)==Black);
  assert(at(frame,20,200)==Black);assert(at(frame,200,343)==Red);
  assert(at(frame,0,0)==White);
+ assert(at(frame,255,185)==Black&&at(frame,309,214)==Black);
+ assert(at(frame,315,185)==Black&&at(frame,348,214)==Black);
+ assert(at(frame,312,200)==White); // gap between the two boxes
+ assert(at(frame,256,186)==White); // white aperture interior
  size_t red=0,black=0;
  for(int y=0;y<400;++y)for(int x=0;x<400;++x){auto v=at(frame,x,y);assert(v==Black||v==White||v==Red);red+=v==Red;black+=v==Black;}
  assert(red>700&&black>8000);
@@ -62,9 +78,12 @@ int main(int argc,char** argv) {
  Face message=face;message.notificationId=42;memset(message.message,'W',120);message.message[120]=0;
  c.draw(message);roundLayout();
  c.pairing(888888);roundLayout();
+ // Every weekday and date fits; even hands passing over the windows remain clipped.
+ for(int day=1;day<=31;++day){Face dateFace=face;dateFace.weekday=day%7;dateFace.dayOfMonth=day;
+  dateFace.hour=3;dateFace.minute=15;dateFace.second=15;c.draw(dateFace);roundLayout();}
  Face unset;c.draw(unset);roundLayout();
  c.draw(face);
  if(argc>1){FILE* f=fopen(argv[1],"wb");assert(f);fprintf(f,"P6\n400 400\n255\n");
   for(int y=0;y<400;++y)for(int x=0;x<400;++x){uint8_t v=at(frame,x,y);uint8_t rgb[3]={uint8_t(v==Black?0:v==Red?218:255),uint8_t(v==White?255:0),uint8_t(v==White?255:0)};if(!insideDial(x,y))rgb[0]=rgb[1]=rgb[2]=232;fwrite(rgb,1,3,f);}fclose(f);}
- puts("Passed: refresh scheduling, BLE validation, notification assembly, bounds, round-screen overlays, dial geometry and palette.");
+ puts("Passed: refresh scheduling, BLE validation, notification assembly, bounds, local calendar rollover, day/date windows, round-screen overlays, dial geometry and palette.");
 }

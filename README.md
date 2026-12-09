@@ -1,6 +1,6 @@
 # WS_RailwayWatch
 
-Firmware for the **Waveshare ESP32-S3-ePaper-1.69-ER2**: a round white dial in the 400 × 400 framebuffer, sixty black minute marks, twelve heavy hour batons, black hands and a red lollipop seconds hand inspired by Swiss railway clocks. The dial is drawn directly into the panel's six-colour framebuffer. The visible screen is circular: all drawing is clipped to a radius of 198 pixels around its centre, leaving a two-pixel inset. Hour markers, hands, notifications and pairing text stay within that circle. No image files or SD card are needed. The face uses a neutral RAILWAY wordmark.
+Firmware for the **Waveshare ESP32-S3-ePaper-1.69-ER2**: a round white dial in the 400 × 400 framebuffer, sixty black minute marks, twelve heavy hour batons, black hands and a red lollipop seconds hand inspired by Swiss railway clocks. The dial is drawn directly into the panel's six-colour framebuffer. The visible screen is circular: all drawing is clipped to a radius of 198 pixels around its centre, leaving a two-pixel inset. Hour markers, hands, notifications and pairing text stay within that circle. No image files or SD card are needed. The face uses a neutral RAILWAY wordmark. Two separate outlined windows beside the 3 o’clock marker show the local weekday (MON–SUN) and two-digit day of month. Hands pass over the windows as on an analogue watch; unset time shows dashes.
 
 ![Firmware-rendered dial](docs/watch-face.png)
 
@@ -12,6 +12,7 @@ The RTC and ESP32 keep time independently of the visible image. BLE commands rem
 
 ## Implemented
 
+- Day/date windows use the same local-time snapshot as the hands, including local midnight, month/year changes and leap days. They update on the next button, periodic or state-change refresh.
 - Onboard PCF85063 retains UTC time while its battery supply remains present. Boot checks oscillator-stop and calendar validity; an invalid clock displays SET TIME VIA BLE rather than invented time.
 - BLE hooks set UTC and local offset, show/hide the red hand, and inject/dismiss a notification. Offset and display preference persist in NVS. The phone supplies timezone/DST changes.
 - A notification card displays up to 120 printable ASCII characters. Short-press KEY to refresh the time and dismiss any displayed notification; hold it for two seconds to open pairing for two minutes and request a passkey-screen refresh.
@@ -52,7 +53,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 ./tools/build.sh
 ```
 
-Host C++ tests run with AddressSanitizer and UndefinedBehaviorSanitizer. They cover periodic/button refresh scheduling, busy-state coalescing, timer wraparound, packet validation, fragmented notification assembly, overflow rejection, framebuffer boundaries, circular clipping for dial/notification/pairing/unset-time screens, baton/hand coordinates and palette. The face preview is rendered by the same drawing code compiled into firmware. Python packet-builder tests are in `tests/test_companion.py`. The Swift packet helper also passed `swiftc -typecheck`; the Kotlin helper has not been compiled in this environment.
+Host C++ tests run with AddressSanitizer and UndefinedBehaviorSanitizer. They cover periodic/button refresh scheduling, busy-state coalescing, timer wraparound, packet validation, fragmented notification assembly, overflow rejection, framebuffer boundaries, circular clipping for dial/notification/pairing/unset-time screens, baton/hand coordinates, day/date placement, local calendar rollover (including leap day and year boundaries), and palette. The face preview is rendered by the same drawing code compiled into firmware. Python packet-builder tests are in `tests/test_companion.py`. The Swift packet helper also passed `swiftc -typecheck`; the Kotlin helper has not been compiled in this environment.
 
 This project has been cross-compiled for ESP32-S3 with Arduino-ESP32 3.2.0. It has **not been flashed or tested on physical hardware**. Before relying on it, verify these on the actual board:
 

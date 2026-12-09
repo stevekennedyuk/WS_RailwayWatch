@@ -182,8 +182,7 @@ void loop() {
  if(refresh.ready(now,displayState==1,dirty)) {
   face.valid=timeValid;face.showSeconds=showSeconds;
   if(timeValid) {
-   time_t local=time(nullptr)+int32_t(utcOffset)*60;tm t;gmtime_r(&local,&t);
-   face.hour=t.tm_hour;face.minute=t.tm_min;face.second=t.tm_sec;
+   railway::captureLocalTime(face,time(nullptr),utcOffset);
   }
   Frame f={face,pairingOpen()?pairingCode.load():0};
   displayState=1; // Reserve worker before enqueueing, including its scheduling delay.

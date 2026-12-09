@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#include <time.h>
 #include "fonts.h"
 
 namespace railway {
@@ -18,10 +19,17 @@ constexpr uint8_t Black=0, White=1, Red=3;
 constexpr uint32_t MinEpoch=946684800U, MaxEpoch=4102444799U;
 struct Face {
     uint8_t hour=10, minute=10, second=30;
+    uint8_t weekday=0, dayOfMonth=1; // Sunday=0, matching tm_wday
     bool valid=false, showSeconds=true;
     uint32_t notificationId=0;
     char message[121]={};
 };
+inline void captureLocalTime(Face& face,time_t utc,int16_t offsetMinutes) {
+    time_t local=utc+int32_t(offsetMinutes)*60;
+    tm date={};gmtime_r(&local,&date);
+    face.hour=date.tm_hour;face.minute=date.tm_min;face.second=date.tm_sec;
+    face.weekday=date.tm_wday;face.dayOfMonth=date.tm_mday;
+}
 class Canvas {
     uint8_t* data;
 public:
@@ -48,15 +56,17 @@ public:
                 if(along>=inner&&along<=outer&&fabsf(across)<=width/2)pixel(x,y,c);
             }
     }
-    void text(int x,int y,const char* value) {
+    void text(int x,int y,const char* value,int scale=1) {
         const int stride=(Font12.Width+7)/8;
-        for(;*value;++value,x+=Font12.Width) {
+        for(;*value;++value,x+=Font12.Width*scale) {
             unsigned char ch=*value;
             if(ch<32||ch>126)ch='?';
             const auto* glyph=Font12.table+(ch-32)*stride*Font12.Height;
             for(int row=0;row<Font12.Height;++row)
                 for(int col=0;col<Font12.Width;++col)
-                    if(glyph[row*stride+col/8]&(0x80>>(col%8)))pixel(x+col,y+row,Black);
+                    if(glyph[row*stride+col/8]&(0x80>>(col%8)))
+                        for(int dy=0;dy<scale;++dy)for(int dx=0;dx<scale;++dx)
+                            pixel(x+col*scale+dx,y+row*scale+dy,Black);
         }
     }
     void centered(int y,const char* s){text((Width-int(strlen(s))*Font12.Width)/2,y,s);}
@@ -65,11 +75,28 @@ public:
         char label[20];snprintf(label,sizeof(label),"PAIR: %06lu",(unsigned long)code);
         centered(270,label);centered(290,"ENTER ON PHONE");
     }
+    void calendar(const Face& f) {
+        static const char* const days[]={"SUN","MON","TUE","WED","THU","FRI","SAT"};
+        const char* day=f.valid&&f.weekday<7?days[f.weekday]:"---";
+        char date[3]="--";
+        if(f.valid&&f.dayOfMonth>=1&&f.dayOfMonth<=31)
+            snprintf(date,sizeof(date),"%02u",unsigned(f.dayOfMonth));
+        // Two independent apertures just inside the three o'clock baton.
+        auto box=[&](int left,int right,const char* label) {
+            constexpr int top=185,bottom=214,scale=2;
+            for(int y=top;y<=bottom;++y)for(int x=left;x<=right;++x)
+                pixel(x,y,(x==left||x==right||y==top||y==bottom)?Black:White);
+            text((left+right+1-int(strlen(label))*Font12.Width*scale)/2,
+                 (top+bottom+1-Font12.Height*scale)/2,label,scale);
+        };
+        box(255,309,day);box(315,348,date);
+    }
     void draw(const Face& f) {
         clear();
         constexpr float tau=6.28318530718f;
         for(int i=0;i<60;++i)baton(i*tau/60,i%5?173:151,186,i%5?3:11,Black);
         centered(107,"RAILWAY");
+        calendar(f); // Physical-style windows sit beneath the moving hands.
         if(f.valid) {
             baton(((f.hour%12)+f.minute/60.f)*tau/12,-22,107,14,Black);
             baton((f.minute+f.second/60.f)*tau/60,-26,151,9,Black);
