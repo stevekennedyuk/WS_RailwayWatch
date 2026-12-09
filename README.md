@@ -1,4 +1,4 @@
-# Railway Watch
+# WS_RailwayWtach
 
 Firmware for the **Waveshare ESP32-S3-ePaper-1.69-ER2**: a round white dial in the 400 × 400 framebuffer, sixty black minute marks, twelve heavy hour batons, black hands and a red lollipop seconds hand inspired by Swiss railway clocks. The dial is drawn directly into the panel's six-colour framebuffer. The visible screen is circular: all drawing is clipped to a radius of 198 pixels around its centre, leaving a two-pixel inset. Hour markers, hands, notifications and pairing text stay within that circle. No image files or SD card are needed. The face uses a neutral RAILWAY wordmark.
 
@@ -28,7 +28,7 @@ Use Arduino-ESP32 **3.2.0**, the version documented for this board. No third-par
 ```sh
 arduino-cli core install esp32:esp32@3.2.0 \
   --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-cd RailwayWatch
+cd WS_RailwayWtach
 ./tools/build.sh
 arduino-cli board list
 ./tools/flash.sh /dev/cu.usbmodemYOUR_PORT
