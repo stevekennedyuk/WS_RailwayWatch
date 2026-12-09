@@ -2,3 +2,8 @@ build/
 __pycache__/
 .venv/
 .DS_Store
+
+firmware/esp-idf/build-host/
+firmware/esp-idf/sdkconfig
+firmware/esp-idf/sdkconfig.old
+firmware/esp-idf/managed_components/

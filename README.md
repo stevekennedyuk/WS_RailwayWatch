@@ -1,5 +1,7 @@
 # WS_RailwayWatch
 
+The `esp-idf` branch adds a native **ESP-IDF 6.0.2 C implementation** in [firmware/esp-idf](firmware/esp-idf/README.md), with NimBLE and native GPIO/I2C/NVS APIs. Use that directory’s build instructions for the C port. The Arduino implementation and its instructions below are retained as a visual/behavior reference; the released Arduino firmware remains available. The BLE UUIDs and packet format are compatible.
+
 Firmware for the **Waveshare ESP32-S3-ePaper-1.69-ER2**: a round white dial in the 400 × 400 framebuffer, sixty black minute marks, twelve heavy hour batons, black hands and a red lollipop seconds hand inspired by Swiss railway clocks. The dial is drawn directly into the panel's six-colour framebuffer. The visible screen is circular: all drawing is clipped to a radius of 198 pixels around its centre, leaving a two-pixel inset. Hour markers, hands, notifications and pairing text stay within that circle. No image files or SD card are needed. The reference-guided face uses broad black hands, long hour batons, short minute ticks, a larger red seconds disc, and separated MONDAINE / railway lettering in an original embedded sans-serif bitmap alphabet. Two separate outlined windows beside the 3 o’clock marker show the local weekday (MON–SUN) and two-digit day of month. Hands pass over the windows as on an analogue watch; unset time shows dashes.
 
 ![Firmware-rendered dial](docs/watch-face.png)

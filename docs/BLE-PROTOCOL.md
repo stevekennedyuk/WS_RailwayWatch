@@ -42,7 +42,7 @@ Clock and notification ACKs confirm state changes immediately. State changes req
 |---|---|---|
 | 0 | u8 | Protocol version = 1 |
 | 1 | u8 | Last processed command opcode; 0 for invalid empty/oversize packet or queue overflow |
-| 2 | u8 | Result: 0 OK, 1 malformed, 2 command queue overflow, 3 RTC I/O failure, 4 staging/ID mismatch or text overflow |
+| 2 | u8 | Result: 0 OK, 1 malformed, 2 command queue overflow, 3 RTC I/O failure, 4 staging/ID mismatch or text overflow; native ESP-IDF adds 5 for settings-storage failure |
 | 3 | u8 | Flags: bit 0 clock valid, bit 1 connected, bit 2 pairing window open, bit 3 show red hand |
 | 4 | u32 | Processed command sequence, wraps at 32 bits |
 | 8 | u32 | Current UTC Unix seconds; zero if not set |

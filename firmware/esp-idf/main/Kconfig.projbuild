@@ -1,0 +1,10 @@
+menu "Railway watch"
+config WATCH_AUTOMATIC_REFRESH_SECONDS
+    int "Periodic refresh interval (seconds, 0 disables periodic updates)"
+    range 0 86400
+    default 300
+config WATCH_STATE_CHANGE_REFRESH_SECONDS
+    int "Automatic state-change refresh cooldown (seconds)"
+    range 1 255
+    default 60
+endmenu
